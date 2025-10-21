@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Nomenclaturas BIM - Yecapixtla</title>
+    <style>
+        body {
+            background-color: #f3f4f6;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        .container {
+            width: 100%;
+            max-width: 42rem;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 1rem;
+        }
+        .text-2xl {
+            font-size: 1.5rem;
+            line-height: 2rem;
+        }
+        .font-bold {
+            font-weight: 700;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .mb-6 {
+            margin-bottom: 1.5rem;
+        }
+        .bg-white {
+            background-color: white;
+        }
+        .p-6 {
+            padding: 1.5rem;
+        }
+        .rounded-lg {
+            border-radius: 0.5rem;
+        }
+        .shadow-md {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .space-y-4 > * + * {
+            margin-top: 1rem;
+        }
+        .block {
+            display: block;
+        }
+        .text-sm {
+            font-size: 0.875rem;
+            line-height: 1.25rem;
+        }
+        .font-medium {
+            font-weight: 500;
+        }
+        .text-gray-700 {
+            color: #374151;
+        }
+        .mt-1 {
+            margin-top: 0.25rem;
+        }
+        .w-full {
+            width: 100%;
+        }
+        .border-gray-300 {
+            border-color: #d1d5db;
+        }
+        .rounded-md {
+            border-radius: 0.375rem;
+        }
+        .shadow-sm {
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        }
+        .hidden {
+            display: none;
+        }
+        select, input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+            margin-top: 0.25rem;
+        }
+        button {
+            width: 100%;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            border: none;
+            cursor: pointer;
+        }
+        button:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+        button[id="generateButton"] {
+            background-color: #2563eb;
+            color: white;
+        }
+        button[id="generateButton"]:hover:not(:disabled) {
+            background-color: #1d4ed8;
+        }
+        #result {
+            margin-top: 1rem;
+            padding: 1rem;
+            background-color: #f9fafb;
+            border-radius: 0.375rem;
+        }
+        .font-mono {
+            font-family: ui-monospace, monospace;
+        }
+        .break-all {
+            word-break: break-all;
+        }
+        .mt-2 {
+            margin-top: 0.5rem;
+        }
+        button[onclick="copyToClipboard()"] {
+            background-color: #059669;
+            color: white;
+        }
+        button[onclick="copyToClipboard()"]:hover {
+            background-color: #047857;
+        }
+        .text-green-700 {
+            color: #047857;
+        }
+        /* Evitar que el checkbox herede width:100% y padding */
+        input[type="checkbox"] {
+            width: auto;
+            padding: 0;
+            margin: 0;
+        }
+
+        /* Utilidades mínimas usadas en el label */
+        .flex { display: flex; }
+        .items-center { align-items: center; }
+        .mr-2 { margin-right: 0.5rem; }
+
+        /* Opcional: que no baje por margen superior global de inputs */
+        label input[type="checkbox"] { margin-top: 0; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+    <div class="container mx-auto p-4 max-w-2xl">
+        <h1 class="text-2xl font-bold text-center mb-6">Generador de Nomenclaturas BIM - Hospital Yecapixtla</h1>
+        <div class="bg-white p-6 rounded-lg shadow-md">
+            <form id="nomenclatureForm" class="space-y-4">
+                <div>
+                    <label for="fileType" class="block text-sm font-medium text-gray-700">Tipo de Archivo</label>
+                    <select id="fileType" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="IFC">IFC (Modelo BIM)</option>
+                        <option value="PDF">PDF (Plano)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="project" class="block text-sm font-medium text-gray-700">Proyecto</label>
+                    <select id="project" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm" readonly disabled>
+                        <option value="YCP">YCP (Yecapixtla)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="discipline" class="block text-sm font-medium text-gray-700">Disciplina (campo requerido)</label>
+                    <select id="discipline" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="">Selecciona disciplina</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="subdiscipline" class="block text-sm font-medium text-gray-700">Subdisciplina (campo requerido)</label>
+                    <select id="subdiscipline" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="">Selecciona subdisciplina</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="building" class="block text-sm font-medium text-gray-700">Edificio</label>
+                    <select id="building" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="">Ninguno</option>
+                        <option value="EA">Edificio A</option>
+                        <option value="EB">Edificio B</option>
+                        <option value="EC">Edificio C</option>
+                        <option value="ED">Edificio D</option>
+                        <option value="EE">Edificio E</option>
+                        <option value="EVP">Vestíbulo</option>
+                        <option value="CEX">Cuerpo Existente</option>
+                        <option value="EXT">Obra Exterior</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="level" class="block text-sm font-medium text-gray-700">Nivel</label>
+                    <select id="level" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="">Ninguno</option>
+                        <option value="SS">Semisótano (SS)</option>
+                        <option value="PB">Planta Baja (PB)</option>
+                        <option value="N1">Primer Nivel (N1)</option>
+                        <option value="N2">Segundo Nivel (N2)</option>
+                        <option value="N3">Tercer Nivel (N3)</option>
+                        <option value="AZ">Azotea (AZ)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="documentType" class="block text-sm font-medium text-gray-700">Tipo de Documento (campo requerido)</label>
+                        <select id="documentType" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="">Selecciona tipo de documento</option>
+                     </select>
+                </div>
+                <div>
+                    <label for="numberCheck" class="flex items-center">
+                        <input type="checkbox" id="numberCheck" class="mr-2">
+                        <span class="text-sm font-medium text-gray-700">
+                            &nbsp;Incluir Número de Referencia (para archivos seriados)
+                        </span>
+                    </label>
+                    <div id="numberField" class="mt-2 hidden">
+                        <label for="number" class="block text-sm font-medium text-gray-700">Número de Referencia</label>
+                        <input type="text" id="number" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm" value="001" readonly>
+                    </div>
+                </div>
+
+                <div id="claveField" class="hidden">
+                    <label for="clave" class="block text-sm font-medium text-gray-700">Clave (PDF)</label>
+                    <select id="clave" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="">Selecciona clave</option>
+                    </select>
+                </div>
+                <div id="descriptionField">
+                    <label for="description" class="block text-sm font-medium text-gray-700">Descripción</label>
+                    <input type="text" id="description" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm" placeholder="Ejemplo: Planta Arquitectonica (máx. 30 caracteres)">
+                    <p class="text-sm text-gray-500 mt-1">Nota: La descripción se convertirá automáticamente a formato PascalCase, quitando espacios y caracteres especiales.</p>
+                </div>
+                <div id="statusField">
+                    <label for="status" class="block text-sm font-medium text-gray-700">Estatus</label>
+                    <select id="status" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="S0">S0 (En desarrollo)</option>
+                        <option value="S1">S1 (En revisión interna)</option>
+                        <option value="S2">S2 (Para compartir)</option>
+                        <option value="S3">S3 (Revisión externa)</option>
+                        <option value="P1">P1 (Publicado BIM Externo)</option>
+                        <option value="P2">P2 (Publicado BIM Interno)</option>
+                        <option value="A1">A1 (Aprobado para construcción)</option>
+                        <option value="A2">A2 (Aprobado con comentarios / RFI)</option>
+                        <option value="AR">AR (Para Archivo)</option>
+                        <option value="XX">XX (Cancelado)</option>
+                    </select>
+                </div>
+                <button type="button" id="generateButton" onclick="generateNomenclature()" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed" disabled>Generar Nomenclatura y Carpeta</button>
+            </form>
+            <div id="result" class="mt-4 p-4 bg-gray-50 rounded-md hidden">
+                <p class="text-sm font-medium text-gray-700">Nomenclatura Generada:</p>
+                <p id="nomenclature" class="text-lg font-mono break-all"></p>
+                <p class="text-sm font-medium text-gray-700 mt-2">Ruta Sugerida Trimble:</p>
+                <p id="folderPath" class="text-lg font-mono break-all"></p>
+                <p class="text-sm font-medium text-gray-700 mt-2">Ruta Sugerida ACC:</p>
+                <p id="folderPathACC" class="text-lg font-mono break-all"></p>
+                <button onclick="copyToClipboard()" class="mt-2 bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700">Copiar Nomenclatura</button>
+                <p id="copyMessage" class="text-sm text-green-700 mt-2 hidden">Copiado!</p>
+            </div>
+        </div>
+    </div>
+    <script>
+        const data = {
+            disciplines: {
+                'ARQ': 'Arquitectura',
+                'EST': 'Estructuras',
+                'IE': 'Ingenierias',
+                'EL': 'Eléctrica',
+                'IH': 'Hidráulica',
+                'PCI': 'Protección contra Incendios',
+                'IS': 'Sanitaria',
+                'IR': 'Riego',
+                'IG': 'Gas LP',
+                'ID': 'Diesel',
+                'PTAR': 'Planta de Tratamiento',
+                'GM': 'Gases Medicinales',
+                'IT': 'Telecomunicaciones',
+                'AA': 'Aire Acondicionado',
+                'PRE': 'Preliminares',
+                'MT': 'Movimiento de Tierras / Terracerías',
+                'PAV': 'Pavimentos y Urbanismo',
+                'IN': 'Informática',
+                'SO': 'Sonido',
+                'TV': 'Televisión (fomento a la salud)',
+                'CA': 'Control de accesos',
+                'TEZ': 'Tele-enseñanza'
+            },
+            subdisciplines: {
+                'ARQ': ['EA', 'NPT', 'TZ', 'CG', 'AL', 'DT', 'C', 'CH', 'DB', 'MUR', 'ENV', 'PF', 'CIS', 'OE', 'JA', 'CRE', 'PL', 'AS', 'ALB', 'HER'],
+                'EST': ['CIM', 'EG', 'ES', 'LOS', 'COL', 'TRA', 'NG', 'PV', 'PU', 'MCO', 'SEST', 'CST', 'CAR', 'CAS'], // Estructuras especiales
+                'IE': ['EL','IH','IS','IR','IG','ID','PTAR','GM','IT','AA','IN','SO','TV','CA','TEZ'],
+                'EL': ['CEL', 'C', 'TR', 'ALU', 'ST', 'MT', 'AG', 'PT', 'GUI', 'ELEV', 'SP', 'AEXT', 'CAS', 'DU', 'SUB', 'SFO'], // Eliminado 'CE' duplicado
+                'IH': ['POT', 'CAL', 'PCI', 'ESP', 'GM', 'CM', 'OE', 'DT', 'RE'],
+                'PCI': ['GC', 'DP', 'SE', 'DI', 'BI', 'BC'],
+                'IS': ['IS', 'AN', 'AGRI', 'PLUV', 'AT', 'OE', 'RE'],
+                'IR': ['RE'],
+                'IG': ['IS', 'GM'],
+                'ID': ['COMB', 'ENER', 'VENT', 'CONT'],
+                'PTAR': ['DFP', 'TUB', 'EQUI', 'CDC'],
+                'GM': ['OX', 'VA', 'AI', 'NV', 'OC', 'AR'],
+                'IT': ['CA', 'TV', 'IN', 'TEZ', 'SO', 'CE', 'DI', 'S', 'SV', 'CN', 'EE', 'TE', 'CC', 'CCTV'],
+                'AA': ['DG', 'TG', 'GUI'],
+                'PRE': ['LOG', 'DEM'],
+                'MT': ['PLA', 'TER', 'ZRE'],
+                'PAV': ['VIA', 'EST', 'BAN', 'PLA', 'URB'],
+                'IN': ['RED', 'SER', 'EQUI', 'SEG'],
+                'SO': ['SIS', 'AMP', 'MIC', 'ACU'],
+                'TV': ['SIS', 'ANT', 'CAB', 'MON'],
+                'CA': ['SIS', 'TAR', 'LEE', 'MON'],
+                'TEZ': ['SIS', 'EQUI', 'CAB', 'MON']
+            },
+            subdisciplineNames: {
+                'EA': 'Conjunto Actual',
+                'NPT': 'Niveles de Piso Terminado',
+                'TZ': 'Plano de Trazo',
+                'CG': 'Cortes Generales',
+                'AL': 'Alzado',
+                'DT': 'Detalle',
+                'C': 'Planta Arquitectónica',
+                'CH': 'Canceles y Herrerías',
+                'DB': 'Detalle de Baño',
+                'MUR': 'Muros interiores',
+                'ENV': 'Envolvente exterior',
+                'PF': 'Pisos y Firmes',
+                'CIS': 'Cisterna',
+                'OE': 'Obra Exterior',
+                'JA': 'Jardinería',
+                'CRE': 'Caseta Receptora',
+                'PL': 'Plafones',
+                'AS': 'Acabados',
+                'ALB': 'Albañilería',
+                'HER': 'Herrería',
+                'CIM': 'Cimentación',
+                'EG': 'Detalles Estructura',
+                'ES': 'Escaleras',
+                'LOS': 'Losas y Cubiertas',
+                'COL': 'Columnas',
+                'TRA': 'Trabes',
+                'NG': 'Notas Generales',
+                'PV': 'Pavimentos',
+                'PU': 'Puente',
+                'CEL': 'Cuarto de Equipo Eléctrico',
+                'TR': 'Tensión Regulada',
+                'ALU': 'Alumbrado',
+                'ST': 'Sistema de Tierra',
+                'MT': 'Media Tensión',
+                'AG': 'Alimentadores Generales',
+                'PT': 'Planta de Tratamiento',
+                'GUI': 'Guías Mecánicas',
+                'ELEV': 'Elevadores',
+                'SP': 'Sistema de Pararrayos',
+                'AEXT': 'Alumbrado Exterior',
+                'CAS': 'Casetas',
+                'DU': 'Diagrama Unifilar',
+                'SUB': 'Subestación',
+                'SFO': 'Sistema Fotovoltaico',
+                'CM': 'Casa Máquinas',
+                'RE': 'Red Exterior',
+                'IS': 'Isométrico',
+                'DFP': 'Diagrama de Flujo',
+                'TUB': 'Tubería',
+                'EQUI': 'Equipos',
+                'CDC': 'Cuadro de Cargas',
+                'DI': 'Detección de Incendios',
+                'S': 'Sonidos',
+                'SV': 'Signos Vitales',
+                'CN': 'Correo Neumático',
+                'EE': 'Enfermo-Enfermera',
+                'TE': 'Telefonía IP',
+                'CC': 'Circuito Cerrado',
+                'CCTV': 'Circuito Cerrado TV',
+                'CE': 'Cableado Estructurado',
+                'DG': 'Ductos',
+                'TG': 'Tuberías Generales',
+                'GC': 'Gabinete Contra Incendio',
+                'DP': 'Detectores y Plafones',
+                'SE': 'Sistema de Extinción',
+                'BI': 'Bomba de Incendio',
+                'BC': 'Bomba Contra Incendio',
+                'OX': 'Oxígeno',
+                'VA': 'Vacío',
+                'AI': 'Aire Comprimido',
+                'NV': 'Nitrógeno',
+                'OC': 'Óxido Nitroso',
+                'AR': 'Argón',
+                'COMB': 'Combustible',
+                'ENER': 'Energía',
+                'VENT': 'Escape y Ventilación',
+                'CONT': 'Control y Monitoreo',
+                'POT': 'Agua Potable',
+                'CAL': 'Agua Caliente',
+                'PCI': 'Protección Contra Incendio',
+                'ESP': 'Procesos Especiales',
+                'AN': 'Aguas Negras',
+                'AGRI': 'Aguas Grises',
+                'PLUV': 'Pluviales',
+                'AT': 'Agua Tratada',
+                'LOG': 'Logística',
+                'DEM': 'Demoliciones',
+                'MCO': 'Muros de contención',
+                'SEST': 'Superestructura',
+                'CST': 'Cisterna',
+                'CAR': 'Cárcamo',
+                'CAS': 'Caseta',
+                'PLA': 'Plataformas',
+                'TER': 'Terracerías',
+                'ZRE': 'Zanjas y rellenos',
+                'VIA': 'Vialidades y Caminos',
+                'EST': 'Estacionamientos',
+                'BAN': 'Banquetas y Plazas',
+                'URB': 'Urbanización General',
+                'RED': 'Red de Datos',
+                'SER': 'Servidores',
+                'EQUI': 'Equipos',
+                'SEG': 'Seguridad',
+                'SIS': 'Sistema',
+                'AMP': 'Amplificación',
+                'MIC': 'Micrófonos',
+                'ACU': 'Acústica',
+                'ANT': 'Antenas',
+                'CAB': 'Cableado',
+                'MON': 'Monitores',
+                'TAR': 'Tarjetas',
+                'LEE': 'Lectores',
+                'EL': 'Eléctrica',
+                'IH': 'Hidráulica',
+                'IS': 'Sanitaria',
+                'IR': 'Riego',
+                'IG': 'Gas LP',
+                'ID': 'Diesel',
+                'PTAR': 'Planta de Tratamiento',
+                'GM': 'Gases Medicinales',
+                'IT': 'Telecomunicaciones',
+                'AA': 'Aire Acondicionado',
+                'IN': 'Informática',
+                'SO': 'Sonido',
+                'TV': 'Televisión (fomento a la salud)',
+                'CA': 'Control de accesos',
+                'TEZ': 'Tele-enseñanza'
+            },
+                         folderMapping: {
+                 'ARQ': '03_Obra_Civil',
+                 'EST': '03_Obra_Civil', 
+                 'IE': '04_Ingenierias',
+                 'EL': '04_Ingenierias',
+                 'IH': '04_Ingenierias',
+                 'PCI': '04_Ingenierias',
+                 'IS': '04_Ingenierias',
+                 'IR': '04_Ingenierias',
+                 'IG': '04_Ingenierias',
+                 'ID': '04_Ingenierias',
+                 'PTAR': '04_Ingenierias',
+                 'GM': '04_Ingenierias',
+                 'IT': '04_Ingenierias',
+                 'AA': '04_Ingenierias',
+                 'PRE': '01_Preliminares',
+                 'MT': '02_Movimiento_Tierras',
+                 'PAV': '02_Movimiento_Tierras',
+                 'IN': '04_Ingenierias',
+                 'SO': '04_Ingenierias',
+                 'TV': '04_Ingenierias',
+                 'CA': '04_Ingenierias',
+                 'TEZ': '04_Ingenierias'
+             },
+             documentTypes: {
+                 'IFC': [
+                     {value: 'M3D', label: 'M3D - Modelo 3D'},
+                     {value: 'MFD', label: 'MFD - Modelo Federado'},
+                     {value: 'DET', label: 'DET - Vista Detalle'},
+                     {value: 'NPU', label: 'NPU - No Publicado'},
+                     {value: 'OBM', label: 'OBM - Objeto BIM'},
+                     {value: 'AIM', label: 'AIM - Archivo de Información del Modelo'},
+                     {value: 'XX', label: 'XX - Sin especificar'},
+                     {value: 'YY', label: 'YY - Sin especificar'},
+                     {value: 'ZZ', label: 'ZZ - Sin especificar'}
+                 ],
+                 'PDF': [
+                     {value: 'M2D', label: 'M2D - Modelo 2D'},
+                     {value: 'DET', label: 'DET - Detalle'},
+                     {value: 'APY', label: 'APY - Aprobación'},
+                     {value: 'ANE', label: 'ANE - Anexo'},
+                     {value: 'MAN', label: 'MAN - Manual'},
+                     {value: 'NOR', label: 'NOR - Normativa'},
+                     {value: 'FTC', label: 'FTC - Ficha Técnica'},
+                     {value: 'OBR', label: 'OBR - Obra'},
+                     {value: 'GNT', label: 'GNT - General'},
+                     {value: 'INF', label: 'INF - Información'},
+                     {value: 'MEM', label: 'MEM - Memoria'},
+                     {value: 'BEP', label: 'BEP - BEP'},
+                     {value: 'PLN', label: 'PLN - Planificación'},
+                     {value: 'PLO', label: 'PLO - Plano'},
+                     {value: 'CRQ', label: 'CRQ - Croquis'},
+                     {value: 'MAP', label: 'MAP - Mapa'},
+                     {value: 'PLA', label: 'PLA - Planta'},
+                     {value: 'PRE', label: 'PRE - Presupuesto'},
+                     {value: 'QTO', label: 'QTO - Cuantificación'},
+                     {value: 'XX', label: 'XX - Sin especificar'},
+                     {value: 'YY', label: 'YY - Sin especificar'},
+                     {value: 'ZZ', label: 'ZZ - Sin especificar'},
+                 ]
+             }
+        };
+
+        const fileTypeSelect = document.getElementById('fileType');
+    const disciplineSelect = document.getElementById('discipline');
+    const subdisciplineSelect = document.getElementById('subdiscipline');
+    const buildingSelect = document.getElementById('building');
+    const levelSelect = document.getElementById('level');
+    const documentTypeSelect = document.getElementById('documentType');
+    const numberCheck = document.getElementById('numberCheck');
+    const numberField = document.getElementById('numberField');
+
+    const descriptionField = document.getElementById('descriptionField');
+    const descriptionInput = document.getElementById('description');
+    const statusField = document.getElementById('statusField');
+    const statusSelect = document.getElementById('status');
+    const generateButton = document.getElementById('generateButton');
+    const resultDiv = document.getElementById('result');
+    const nomenclatureSpan = document.getElementById('nomenclature');
+    const folderPathSpan = document.getElementById('folderPath');
+    const folderPathACCElem = document.getElementById('folderPathACC');
+
+    function updateButtonState() {
+        generateButton.disabled = !(disciplineSelect.value && subdisciplineSelect.value && documentTypeSelect.value);
+    }
+
+    // Poblar las opciones iniciales de disciplina
+    for (const code in data.disciplines) {
+        const option = document.createElement('option');
+        option.value = code;
+        option.textContent = `${code} - ${data.disciplines[code]}`;
+        disciplineSelect.appendChild(option);
+    }
+
+    disciplineSelect.addEventListener('change', function() {
+        subdisciplineSelect.innerHTML = '<option value="">Selecciona subdisciplina</option>'; // Reset subdisciplines
+        const selectedDiscipline = this.value;
+        if (selectedDiscipline && data.subdisciplines[selectedDiscipline]) {
+            data.subdisciplines[selectedDiscipline].forEach(sub => {
+                const option = document.createElement('option');
+                option.value = sub;
+                option.textContent = `${sub} - ${data.subdisciplineNames[sub] || sub}`;
+                subdisciplineSelect.appendChild(option);
+            });
+        }
+        updateButtonState();
+    });
+
+    subdisciplineSelect.addEventListener('change', updateButtonState);
+    documentTypeSelect.addEventListener('change', updateButtonState);
+
+    // Event listener para el checkbox del número de referencia
+    numberCheck.addEventListener('change', function() {
+        numberField.classList.toggle('hidden', !this.checked);
+    });
+
+         // Función que maneja la visibilidad de los campos según el tipo de archivo
+     function handleFileTypeVisibility() {
+         // Mostrar siempre el campo de descripción y status para ambos tipos de archivo
+         descriptionField.classList.remove('hidden');
+         statusField.classList.remove('hidden');
+         
+         // Limpiar los valores de los campos al cambiar el tipo
+         descriptionInput.value = '';
+         documentTypeSelect.value = '';
+         numberCheck.checked = false;
+         numberField.classList.add('hidden');
+         
+         // Actualizar las opciones del tipo de documento según el tipo de archivo seleccionado
+         updateDocumentTypeOptions();
+     }
+
+         // Función para actualizar las opciones del tipo de documento según el tipo de archivo
+     function updateDocumentTypeOptions() {
+         const selectedFileType = fileTypeSelect.value;
+         const documentTypes = data.documentTypes[selectedFileType] || [];
+         
+         // Limpiar opciones existentes
+         documentTypeSelect.innerHTML = '<option value="">Selecciona tipo de documento</option>';
+         
+         // Agregar las opciones correspondientes al tipo de archivo seleccionado
+         documentTypes.forEach(docType => {
+             const option = document.createElement('option');
+             option.value = docType.value;
+             option.textContent = docType.label;
+             documentTypeSelect.appendChild(option);
+         });
+         
+         // Actualizar el estado del botón
+         updateButtonState();
+     }
+ 
+     // Asignar el event listener
+     fileTypeSelect.addEventListener('change', handleFileTypeVisibility);
+ 
+     handleFileTypeVisibility();
+
+
+    // FUNCIÓN PARA CONVERTIR A UPPER-CAMEL-CASE
+    function toUpperCamelCase(str) {
+        if (!str) return '';
+        // 1. Normalizar para eliminar acentos y tildes
+        const normalizedStr = str.normalize('NFD').replace(/[\u0300-\u036f]/g, "");
+        // 2. Reemplazar caracteres no alfanuméricos (excepto espacios y guiones bajos) con un espacio
+        const cleanedStr = normalizedStr.replace(/[^a-zA-Z0-9_\s]/g, ' ');
+        // 3. Dividir por espacios y guiones bajos, filtrar cadenas vacías
+        const words = cleanedStr.split(/[ _-]+/).filter(Boolean);
+        // 4. Capitalizar la primera letra de cada palabra
+        const camelCaseWords = words.map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase());
+        // 5. Unir sin separadores (UpperCamelCase)
+        return camelCaseWords.join('');
+    }
+
+    // Mapeos auxiliares para rutas
+    const statusRootMap = {
+        'S0': '02_Informacion_Revision',
+        'S1': '02_Informacion_Revision',
+        'S2': '02_Informacion_Revision',
+        'S3': '02_Informacion_Revision',
+        'P1': '03_Informacion_Construccion',
+        'P2': '03_Informacion_Construccion',
+        'A1': '03_Informacion_Construccion',
+        'A2': '03_Informacion_Construccion',
+        'AR': '04_Informacion_Archivo',
+        'XX': '04_Informacion_Archivo'
+    };
+
+    // Raíces específicas para ACC (Autodesk Construction Cloud)
+    const statusRootMapACC = {
+        'S0': '04 Información Revisión',
+        'S1': '04 Información Revisión',
+        'S2': '04 Información Revisión',
+        'S3': '04 Información Revisión',
+        'P1': '05 Información Construcción',
+        'P2': '05 Información Construcción',
+        'A1': '05 Información Construcción',
+        'A2': '05 Información Construcción',
+        'AR': '06 Información Archivo',
+        'XX': '06 Información Archivo'
+    };
+
+    const buildingFolderMap = {
+        'EA': 'EA',
+        'EB': 'EB',
+        'EC': 'EC',
+        'ED': 'ED',
+        'EE': 'EE',
+        'EVP': 'EVP',
+        'CEX': '01_Preliminares/01_Sitio',
+        'EXT': 'Obra_Exterior'
+    };
+
+    const levelFolderMapByBuilding = {
+        // Valores por edificio según estructura de carpetas
+        'EA': { SS: '1_SS', PB: '2_PB', N1: '3_N1', N2: '4_N2', AZ: '5_AZ' },
+        'EB': { SS: '1_SS', PB: '2_PB', N1: '3_N1', N2: '4_N2', N3: '5_N3', AZ: '6_AZ' },
+        'EC': { SS: '1_SS', PB: '2_PB', N1: '3_N1', N2: '4_N2', AZ: '5_AZ' },
+        'ED': { SS: '1_SS', PB: '2_PB', AZ: '3_AZ' },
+        'EE': { SS: '1_SS', PB: '2_PB', AZ: '3_AZ' },
+        'EVP': { SS: '1_SS', PB: '2_PB', N1: '3_N1', N2: '4_N2', N3: '5_N3', AZ: '6_AZ' }
+        // EXT (Obra_Exterior) no lleva niveles
+    };
+
+    const majorIngenieriasGroupByDiscipline = {
+        'EL': '1_Electrica',
+        'IH': '2_Hidraulica_Sanitaria_Gases',
+        'PCI': '2_Hidraulica_Sanitaria_Gases',
+        'IS': '2_Hidraulica_Sanitaria_Gases',
+        'IR': '2_Hidraulica_Sanitaria_Gases',
+        'IG': '2_Hidraulica_Sanitaria_Gases',
+        'ID': '2_Hidraulica_Sanitaria_Gases',
+        'PTAR': '2_Hidraulica_Sanitaria_Gases',
+        'GM': '2_Hidraulica_Sanitaria_Gases',
+        'IT': '3_Telecomunicaciones',
+        'IN': '3_Telecomunicaciones',
+        'SO': '3_Telecomunicaciones',
+        'TV': '3_Telecomunicaciones',
+        'CA': '3_Telecomunicaciones',
+        'TEZ': '3_Telecomunicaciones',
+        'AA': '4_Acondicionamiento_De_Aire'
+    };
+
+    function getDisciplineGroup(discipline, subdiscipline) {
+        if (discipline === 'PRE') return '01_Preliminares';
+        if (discipline === 'MT' || discipline === 'PAV') return '02_Movimiento_Tierras';
+        if (discipline === 'ARQ' || discipline === 'EST') return '03_Obra_Civil';
+        // IE agrupa todas las ingenierías
+        if (discipline === 'IE') return '04_Ingenierias';
+        return '04_Ingenierias';
+    }
+
+    function getMajorGroupFor(discipline, subdiscipline) {
+        // Si la disciplina es IE, determinar el grupo mayor por la subdisciplina
+        const key = (discipline === 'IE' && subdiscipline) ? subdiscipline : discipline;
+        return majorIngenieriasGroupByDiscipline[key];
+    }
+
+    function getLevelFolder(buildingCode, levelCode) {
+        if (!buildingCode || !levelCode) return '';
+        const isExterior = buildingCode === 'EXT';
+        if (isExterior) return '';
+        const mapping = levelFolderMapByBuilding[buildingCode];
+        return mapping && mapping[levelCode] ? mapping[levelCode] : '';
+    }
+
+    function generateNomenclature() {
+        const fileType = fileTypeSelect.value;
+        const project = document.getElementById('project').value;
+        const discipline = disciplineSelect.value;
+        const subdiscipline = subdisciplineSelect.value;
+        const building = buildingSelect.value;
+        const level = levelSelect.value;
+
+        let nomenclature = '';
+        let folderPath = '';
+
+        const disciplineFolder = data.folderMapping[discipline] || 'Desconocida';
+        const subFolder = data.subdisciplineNames[subdiscipline] ? data.subdisciplineNames[subdiscipline].replace(/\s+/g, '-') : subdiscipline;
+
+        // Validar que se haya seleccionado un tipo de documento
+        const documentType = documentTypeSelect.value;
+        if (!documentType) {
+            alert('Debes seleccionar un tipo de documento.');
+            return;
+        }
+
+        // Usar descripción para ambos tipos de archivo
+        let description = toUpperCamelCase(descriptionInput.value.trim());
+        const status = statusSelect.value;
+
+        if (description && !/^[A-Za-z0-9]{1,30}$/.test(description)) {
+            alert('El campo Descripción debe contener solo letras y números, con un máximo de 30 caracteres (ejemplo: PlantaArquitectonica).');
+            return;
+        }
+
+        // Construir la parte de localización (edificio y nivel)
+        let locationPart = '';
+        if (building && building !== 'Ninguno') {
+            locationPart = building; 
+            if (level && level !== 'Ninguno') {
+                locationPart += `-${level}`; 
+            }
+        } else if (level && level !== 'Ninguno') {
+            locationPart = level; 
+        } else {
+            locationPart = 'XX'; 
+        }
+
+        // Construir la nomenclatura según ISO 19650
+        // Proyecto - Localización - Disciplina - Subdisciplina - Tipo de Documento - [Número] - Descripción - Status
+        let parts = [project, locationPart, discipline, subdiscipline, documentType];
+        
+        // Agregar número de referencia si está marcado
+        if (numberCheck.checked) {
+            parts.push('001');
+        }
+        
+        // Agregar descripción y status
+        parts.push(description, status);
+        
+        // Filtrar partes vacías y unir
+        parts = parts.filter(part => part !== '');
+        nomenclature = parts.join('-') + (fileType === 'IFC' ? '.ifc' : '.pdf');
+
+        // Construcción de ruta según reglas solicitadas
+        const rootFolder = statusRootMap[status] || '02_Informacion_Revision';
+        const buildingFolder = buildingFolderMap[building] || (building ? building : 'General');
+        const levelFolder = getLevelFolder(building, level);
+        const disciplineGroup = getDisciplineGroup(discipline, subdiscipline);
+
+        if (fileType === 'PDF') {
+            // PDF -> 03_Documentacion, luego 02_Planos y subcarpeta según estructura
+            const pdfBaseParts = [rootFolder, '03_Documentacion', '02_Planos'];
+            if (disciplineGroup === '01_Preliminares' || disciplineGroup === '02_Movimiento_Tierras') {
+                pdfBaseParts.push(disciplineGroup);
+            } else if (disciplineGroup === '03_Obra_Civil') {
+                pdfBaseParts.push('03_Obra_Civil');
+                if (building) pdfBaseParts.push(buildingFolder);
+            } else {
+                // 04_Ingenierias en Documentación: .../04_Ingenierias/<Edificio>/<Grupo>
+                pdfBaseParts.push('04_Ingenierias');
+                if (building) pdfBaseParts.push(buildingFolder);
+                const majorGroup = getMajorGroupFor(discipline, subdiscipline);
+                if (majorGroup) pdfBaseParts.push(majorGroup);
+            }
+            folderPath = pdfBaseParts.filter(Boolean).join('/') + `/${nomenclature}`;
+        } else {
+            // IFC -> 01_Modelos_Seccionados o 02_Modelos_Federados
+            const modelFolder = (documentType === 'MFD') ? '02_Modelos_Federados' : '01_Modelos_Seccionados';
+            const ifcBaseParts = [rootFolder, modelFolder];
+            if (disciplineGroup === '01_Preliminares' || disciplineGroup === '02_Movimiento_Tierras') {
+                ifcBaseParts.push(disciplineGroup);
+            } else if (disciplineGroup === '03_Obra_Civil') {
+                ifcBaseParts.push('03_Obra_Civil');
+                if (building) ifcBaseParts.push(buildingFolder);
+                if (levelFolder) ifcBaseParts.push(levelFolder);
+            } else {
+                // 04_Ingenierias en Modelos: .../04_Ingenierias/<Grupo>/<Edificio>/<Nivel?>
+                ifcBaseParts.push('04_Ingenierias');
+                const majorGroup = getMajorGroupFor(discipline, subdiscipline);
+                if (majorGroup) ifcBaseParts.push(majorGroup);
+                if (building) ifcBaseParts.push(buildingFolder);
+                if (levelFolder) ifcBaseParts.push(levelFolder);
+            }
+            folderPath = ifcBaseParts.filter(Boolean).join('/') + `/${nomenclature}`;
+        }
+
+        // Calcular también la ruta sugerida para ACC (mismas subcarpetas, distinta raíz)
+        const rootFolderACC = statusRootMapACC[status] || '04 Información Revisión';
+        let folderPathACC = '';
+        if (fileType === 'PDF') {
+            const pdfBasePartsACC = [rootFolderACC, '03_Documentacion', '02_Planos'];
+            if (disciplineGroup === '01_Preliminares' || disciplineGroup === '02_Movimiento_Tierras') {
+                pdfBasePartsACC.push(disciplineGroup);
+            } else if (disciplineGroup === '03_Obra_Civil') {
+                pdfBasePartsACC.push('03_Obra_Civil');
+                if (building) pdfBasePartsACC.push(buildingFolder);
+            } else {
+                pdfBasePartsACC.push('04_Ingenierias');
+                if (building) pdfBasePartsACC.push(buildingFolder);
+                const majorGroup = getMajorGroupFor(discipline, subdiscipline);
+                if (majorGroup) pdfBasePartsACC.push(majorGroup);
+            }
+            folderPathACC = pdfBasePartsACC.filter(Boolean).join('/') + `/${nomenclature}`;
+        } else {
+            const modelFolder = (documentType === 'MFD') ? '02_Modelos_Federados' : '01_Modelos_Seccionados';
+            const ifcBasePartsACC = [rootFolderACC, modelFolder];
+            if (disciplineGroup === '01_Preliminares' || disciplineGroup === '02_Movimiento_Tierras') {
+                ifcBasePartsACC.push(disciplineGroup);
+            } else if (disciplineGroup === '03_Obra_Civil') {
+                ifcBasePartsACC.push('03_Obra_Civil');
+                if (building) ifcBasePartsACC.push(buildingFolder);
+                if (levelFolder) ifcBasePartsACC.push(levelFolder);
+            } else {
+                ifcBasePartsACC.push('04_Ingenierias');
+                const majorGroup = getMajorGroupFor(discipline, subdiscipline);
+                if (majorGroup) ifcBasePartsACC.push(majorGroup);
+                if (building) ifcBasePartsACC.push(buildingFolder);
+                if (levelFolder) ifcBasePartsACC.push(levelFolder);
+            }
+            folderPathACC = ifcBasePartsACC.filter(Boolean).join('/') + `/${nomenclature}`;
+        }
+
+        nomenclatureSpan.textContent = nomenclature;
+        folderPathSpan.textContent = folderPath;
+        if (folderPathACCElem) folderPathACCElem.textContent = folderPathACC;
+        resultDiv.classList.remove('hidden');
+    }
+
+        function copyToClipboard() {
+            const nomenclature = nomenclatureSpan.textContent;
+            const folderPath = folderPathSpan.textContent;
+            // Eliminar la extensión del archivo antes de copiar
+            const textToCopy = nomenclature.replace(/\.(ifc|pdf)$/i, '');
+            const copyMessage = document.getElementById("copyMessage");
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                copyMessage.classList.remove('hidden');
+                setTimeout(() => {
+                    copyMessage.classList.add('hidden');
+                }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>
